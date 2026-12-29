@@ -11,7 +11,6 @@ No other module reads os.environ directly. They all do:
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]  # the project folder
@@ -24,12 +23,14 @@ class Settings(BaseSettings):
 
     app_name: str = "DocuMind"
 
-    # ---- OpenAI ----
-    # SecretStr hides the key when printed or logged: it shows '**********'.
-    openai_api_key: SecretStr | None = None
-    llm_model: str = "gpt-4o-mini"
-    temperature: float = 0.0
-    embedding_model: str = "text-embedding-3-small"
+    # ---- Chat: the local `claude -p` CLI (uses the CLI's own login, no API key) ----
+    llm_model: str = "haiku"  # alias ("haiku") or full model name
+    temperature: float = 0.0  # the CLI has no temperature flag; kept for the model's signature
+    llm_timeout: float = 120.0  # seconds per call
+    claude_path: str = "claude"
+
+    # ---- Embeddings: a local Hugging Face model (downloaded once, no API key) ----
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     # ---- Vector store (Chroma, saved on disk) ----
     chroma_path: str = "storage/chroma"  # relative to the project folder

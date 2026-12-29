@@ -1,4 +1,6 @@
-"""Drive the Streamlit UI headlessly. No API calls are made."""
+"""Drive the Streamlit UI headlessly. No model is called or downloaded."""
+
+import shutil
 
 import pytest
 import streamlit as st
@@ -8,6 +10,7 @@ from langchain_core.vectorstores import InMemoryVectorStore
 from streamlit.testing.v1 import AppTest
 
 import app.graph.builder as builder
+import app.providers.embeddings as embeddings
 from app.config import ROOT, get_settings
 from app.retrieval.retriever import get_retriever
 
@@ -25,8 +28,9 @@ def fresh_state():
 
 @pytest.fixture
 def offline_app(monkeypatch, tmp_path):
-    """The app with a dummy key, an empty temporary store and a scripted fake LLM."""
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-a-real-key")
+    """The app with fake embeddings, an empty temporary store and a scripted fake LLM."""
+    monkeypatch.setattr(embeddings, "get_embeddings", lambda s: DeterministicFakeEmbedding(size=8))
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
     monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "chroma"))
 
     def fake_build_graph(llm, retriever):
@@ -39,12 +43,12 @@ def offline_app(monkeypatch, tmp_path):
     return AppTest.from_file(APP, default_timeout=60)
 
 
-def test_missing_key_shows_setup_instructions(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "")  # environment beats .env
+def test_missing_claude_cli_shows_setup_instructions(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda name: None)
     app = AppTest.from_file(APP, default_timeout=60).run()
 
     assert not app.exception
-    assert "OPENAI_API_KEY is not set" in app.error[0].value
+    assert "was not found on PATH" in app.error[0].value
 
 
 def test_empty_knowledge_base(offline_app):

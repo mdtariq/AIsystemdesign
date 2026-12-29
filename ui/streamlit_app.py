@@ -10,6 +10,7 @@ Colours come from .streamlit/config.toml; the few extra styles are in CSS below.
 
 import base64
 import html
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -124,14 +125,12 @@ st.markdown(
 )
 st.divider()
 
-# No API key → explain how to fix it, and stop.
-key = settings.openai_api_key
-if key is None or not key.get_secret_value().strip():
+# The chat model is the local `claude` CLI → explain how to fix it if it is missing, and stop.
+if shutil.which(settings.claude_path) is None:
     st.error(
-        "**OPENAI_API_KEY is not set.**\n\n"
-        "1. `cp .env.example .env`\n"
-        "2. Paste your key after `OPENAI_API_KEY=` in `.env`\n"
-        "3. Restart: `uv run streamlit run ui/streamlit_app.py`"
+        f"**`{settings.claude_path}` was not found on PATH.**\n\n"
+        "1. Install Claude Code and run `claude` once to log in\n"
+        "2. Restart: `uv run streamlit run ui/streamlit_app.py`"
     )
     st.stop()
 
