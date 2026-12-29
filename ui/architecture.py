@@ -32,7 +32,7 @@ QUERY = [
     ("Question", "UI · CLI + history", False),
     ("LangGraph", "graph/builder.py", False),
     ("Retriever", "top-k similarity", False),
-    ("Generator", "prompt + ChatOpenAI", False),
+    ("Generator", "prompt + claude -p", False),
     ("Answer", "cites file · page\n· row · section", True),
 ]
 

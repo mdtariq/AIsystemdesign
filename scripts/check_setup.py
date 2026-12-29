@@ -1,9 +1,10 @@
 """
-Check your setup before you start. Never prints your API key.
+Check your setup before you start. Nothing secret is printed.
 
 Run:  uv run python scripts/check_setup.py
 """
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make "app" impor
 sys.stdout.reconfigure(encoding="utf-8")  # print emojis safely on Windows consoles
 
 from app.config import ROOT, get_settings  # noqa: E402
+from app.providers.embeddings import get_embeddings  # noqa: E402
 from app.providers.llm import get_llm  # noqa: E402
 
 
@@ -25,11 +27,20 @@ def check_env_file() -> tuple[bool, str]:
     return False, ".env missing. Run: cp .env.example .env"
 
 
-def check_api_key() -> tuple[bool, str]:
-    key = get_settings().openai_api_key
-    if key is None or not key.get_secret_value().strip():
-        return False, "OPENAI_API_KEY is empty in .env"
-    return True, "OPENAI_API_KEY is set"
+def check_claude_cli() -> tuple[bool, str]:
+    path = shutil.which(get_settings().claude_path)
+    if path is None:
+        return False, "`claude` not found on PATH. Install Claude Code and log in once."
+    return True, f"claude CLI found at {path}"
+
+
+def check_embeddings() -> tuple[bool, str]:
+    settings = get_settings()
+    try:
+        size = len(get_embeddings(settings).embed_query("ready"))
+    except Exception as error:  # first run downloads the model, so show network errors too
+        return False, f"{settings.embedding_model} failed: {type(error).__name__}: {error}"
+    return True, f"{settings.embedding_model} works ({size}-dim vectors)"
 
 
 def check_llm() -> tuple[bool, str]:
@@ -43,7 +54,7 @@ def check_llm() -> tuple[bool, str]:
 
 def main() -> int:
     all_ok = True
-    for check in (check_python, check_env_file, check_api_key, check_llm):
+    for check in (check_python, check_env_file, check_claude_cli, check_embeddings, check_llm):
         ok, message = check()
         print(f"{'✅' if ok else '❌'} {message}")
         if not ok:

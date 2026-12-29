@@ -29,6 +29,7 @@ from langchain_core.vectorstores import InMemoryVectorStore  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.ingestion.chunker import STRATEGIES, split_documents  # noqa: E402
 from app.ingestion.loaders import load_path  # noqa: E402
+from app.providers.embeddings import get_embeddings  # noqa: E402
 
 QUESTIONS = ROOT / "data" / "eval" / "chunking_questions.json"
 
@@ -70,12 +71,7 @@ def main() -> None:
 
     documents = load_path(ROOT / "data" / "sample")
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
-    key = settings.openai_api_key
-    embeddings = None
-    if key is not None and key.get_secret_value().strip():
-        from app.providers.embeddings import get_embeddings
-
-        embeddings = get_embeddings(settings)
+    embeddings = get_embeddings(settings)  # local Hugging Face model, no API key
 
     print(f"{len(documents)} documents · {len(questions)} questions · chunk size "
           f"{args.chunk_size} · overlap {args.chunk_overlap} · top-k {args.top_k}\n")
@@ -85,12 +81,9 @@ def main() -> None:
         chunks = split_documents(documents, args.chunk_size, args.chunk_overlap, strategy)
         s = chunk_stats(chunks)
         row = f"{strategy:<10} {s['chunks']:>6} {s['avg_chars']:>9} {s['max_chars']:>9}"
-        if embeddings is not None:
-            score = evaluate(chunks, questions, embeddings, args.top_k)
-            row += f" {score['hit_rate']:>9.0%} {score['mrr']:>6.2f}"
+        score = evaluate(chunks, questions, embeddings, args.top_k)
+        row += f" {score['hit_rate']:>9.0%} {score['mrr']:>6.2f}"
         print(row)
-    if embeddings is None:
-        print("\n(No OPENAI_API_KEY: showing chunk statistics only. Add a key to score retrieval.)")
 
 
 if __name__ == "__main__":

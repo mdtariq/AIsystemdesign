@@ -16,16 +16,19 @@ from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+from app.providers.llm import ClaudeCLIChatModel
 
 sys.stdout.reconfigure(encoding="utf-8")  # print emojis safely on Windows consoles
 
 ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT / ".env")  # puts OPENAI_API_KEY into the environment
+sys.path.insert(0, str(ROOT))  # so `app` can be imported when run as a script
+load_dotenv(ROOT / ".env")  # loads settings from .env
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+llm = ClaudeCLIChatModel(model="haiku")  # the local `claude -p` CLI
+embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
 # 1. LOAD: read every markdown file into LangChain Documents
 documents = []
